@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Log in — ScopeLock{% endblock %}
+{% block content %}
+<div class="auth-split">
+  <section class="auth-showcase">
+    <div class="auth-showcase-inner anim-in">
+      <span class="brand-mark" style="margin-bottom:1.5rem; width:44px; height:44px; border-radius:12px;">
+        <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </span>
+      <h2>Turn messy chats into locked, paid scopes.</h2>
+      <p>Connect your personal MCP URL to Claude once and keep every client agreement, extra, and invoice cleanly organized.</p>
+      <ul class="auth-perks">
+        <li>
+          <span class="perk-check">✓</span>
+          <span>No AI inside — uses your own Claude account over Streamable HTTP MCP</span>
+        </li>
+        <li>
+          <span class="perk-check">✓</span>
+          <span>Approvals lock core fields with typed name, timestamp &amp; IP audit trail</span>
+        </li>
+        <li>
+          <span class="perk-check">✓</span>
+          <span>Duplicate-proof Advance, Final &amp; Extra invoices with UPI QR codes</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="auth-form-pane">
+    <div class="auth-card anim-in anim-d1">
+      <h1 class="page-title" style="font-size:1.5rem;">Welcome back</h1>
+      <p class="page-meta" style="margin-bottom:1.4rem;">Log in to manage your scopes and invoices.</p>
+
+      {% if error %}
+        <div class="alert alert-error">
+          <div class="alert-body"><span>{{ error }}</span></div>
+          <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss">×</button>
+        </div>
+      {% endif %}
+
+      <form method="post" action="/login" class="stack-list">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <input id="email" type="email" name="email" value="{{ email }}" required autocomplete="email" placeholder="you@studio.com">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:0.25rem;">Log in</button>
+      </form>
+
+      <div class="demo-box">
+        <div class="small" style="color:var(--accent-strong);">
+          <strong>Explore the demo</strong><br>
+          <span class="mono xs">{{ demo_email }}</span> · <span class="mono xs">{{ demo_password }}</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-fill-demo data-demo-email="{{ demo_email }}" data-demo-password="{{ demo_password }}">
+          Fill demo
+        </button>
+      </div>
+
+      <p class="small muted" style="text-align:center; margin:1.3rem 0 0;">
+        New to ScopeLock? <a href="/signup" style="font-weight:600;">Create an account</a>
+      </p>
+    </div>
+  </section>
+</div>
+{% endblock %}

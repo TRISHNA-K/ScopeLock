@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ScopeLock{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header anim-in">
+    <div>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-meta">
+        Welcome back, {{ user.name }}{% if user.business_name %} · {{ user.business_name }}{% endif %}
+      </p>
+    </div>
+    <div class="btn-row">
+      <a class="btn btn-secondary" href="/connect">
+        <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v4a6 6 0 0 1-12 0V8z"/></svg>
+        Connect to Claude
+      </a>
+      <a class="btn btn-primary" href="/scopes/new">
+        <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        New scope
+      </a>
+    </div>
+  </div>
+
+  {% if notice %}
+    <div class="alert alert-{{ notice[0] }}">
+      <div class="alert-body"><span>{{ notice[1] }}</span></div>
+      <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss">×</button>
+    </div>
+  {% endif %}
+
+  {% set pct_paid = ((totals.paid / totals.invoiced * 100) | round | int) if totals.invoiced > 0 else 0 %}
+  <section class="stats-grid" aria-label="Totals">
+    <div class="stat-card accent-teal anim-in anim-d1">
+      <div class="stat-top">
+        <span class="stat-label">Amount Agreed</span>
+        <span class="stat-icon teal">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </span>
+      </div>
+      <div class="stat-value">{{ totals.agreed | money("INR") }}</div>
+      <div class="stat-foot">Locked scopes + approved extras</div>
+    </div>
+
+    <div class="stat-card accent-slate anim-in anim-d2">
+      <div class="stat-top">
+        <span class="stat-label">Amount Invoiced</span>
+        <span class="stat-icon">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        </span>
+      </div>
+      <div class="stat-value">{{ totals.invoiced | money("INR") }}</div>
+      <div class="stat-foot">{{ totals.unpaid | money("INR") }} outstanding</div>
+    </div>
+
+    <div class="stat-card accent-emerald anim-in anim-d3">
+      <div class="stat-top">
+        <span class="stat-label">Amount Paid</span>
+        <span class="stat-icon green">
+          <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+      </div>
+      <div class="stat-value green">{{ totals.paid | money("INR") }}</div>
+      <div class="stat-foot">{{ pct_paid }}% of invoiced collected</div>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" style="width: {{ pct_paid }}%;"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="card anim-in anim-d2">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Scopes</h2>
+          <p class="card-subtitle">{{ scopes | length }} total scope{% if scopes | length != 1 %}s{% endif %}</p>
+        </div>
+      </div>
+
+      {% if scopes %}
+        <div class="toolbar">
+          <div class="filter-pills" role="group" aria-label="Filter scopes by status">
+            <button type="button" class="pill-btn active" data-scope-filter="all">All</button>
+            <button type="button" class="pill-btn" data-scope-filter="draft">Draft</button>
+            <button type="button" class="pill-btn" data-scope-filter="sent">Sent</button>
+            <button type="button" class="pill-btn" data-scope-filter="approved">Approved</button>
+            <button type="button" class="pill-btn" data-scope-filter="pending">Changes pending</button>
+          </div>
+          <div class="search-wrap">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="scope-search" type="search" placeholder="Search client or title…" aria-label="Search scopes">
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Project &amp; Client</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Activity</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in scopes %}
+                <tr data-scope-row data-status="{{ s.status }}" data-pending="{{ '1' if s.has_pending_changes else '0' }}" data-search="{{ s.title }} {{ s.client_name }} {{ s.client_email }}">
+                  <td>
+                    <a class="scope-row-link" href="/scopes/{{ s.id }}">{{ s.title }}</a>
+                    <div class="small muted">{{ s.client_name }}</div>
+                  </td>
+                  <td class="amount nowrap">
+                    {{ s.price | money(s.currency) }}
+                    {% if s.approved_extras_total > 0 %}
+                      <div class="xs muted" style="font-weight:500;">+ {{ s.approved_extras_total | money(s.currency) }} extras</div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if s.status == "draft" %}
+                      <span class="badge badge-draft"><span class="badge-dot"></span>Draft</span>
+                    {% elif s.status == "sent" %}
+                      <span class="badge badge-sent"><span class="badge-dot pulse"></span>Sent</span>
+                    {% else %}
+                      <span class="badge badge-approved">
+                        <svg class="ico" style="width:12px; height:12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                        Approved
+                      </span>
+                    {% endif %}
+                    {% if s.has_pending_changes %}
+                      <div style="margin-top:0.28rem;">
+                        <span class="badge badge-changes"><span class="badge-dot pulse"></span>Changes pending</span>
+                      </div>
+                    {% endif %}
+                  </td>
+                  <td class="small muted nowrap">
+                    {% if s.approved_at %}
+                      Locked {{ s.approved_at.strftime("%d %b") }}
+                    {% elif s.sent_at %}
+                      Sent {{ s.sent_at.strftime("%d %b") }}
+                    {% else %}
+                      Created {{ s.created_at.strftime("%d %b") }}
+                    {% endif %}
+                  </td>
+                  <td style="text-align:right;">
+                    <a class="btn btn-secondary btn-sm" href="/scopes/{{ s.id }}">Open →</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div id="scopes-no-match" class="empty-state" style="display:none; padding:1.75rem 1rem;">
+          <strong>No matching scopes</strong>
+          <p>Try clearing your search or switching the status filter.</p>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div><br>
+          <strong>No scopes yet</strong>
+          <p>Create your first scope manually or connect Claude to draft one from a client chat.</p>
+          <div class="btn-row" style="justify-content:center; margin-top:1rem;">
+            <a class="btn btn-primary btn-sm" href="/scopes/new">+ New scope</a>
+            <a class="btn btn-secondary btn-sm" href="/connect">Connect to Claude</a>
+          </div>
+        </div>
+      {% endif %}
+    </section>
+
+    <aside class="card anim-in anim-d3">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Unpaid Invoices</h2>
+          <p class="card-subtitle">{{ unpaid_invoices | length }} awaiting payment</p>
+        </div>
+      </div>
+
+      {% if unpaid_invoices %}
+        <div class="stack-list">
+          {% for inv in unpaid_invoices %}
+            <div class="sub-item">
+              <div class="sub-item-top" style="margin-bottom:0.35rem;">
+                <span class="mono xs" style="font-weight:700; color:var(--text-secondary);">{{ inv.number }}</span>
+                <span class="badge badge-unpaid">{{ inv.label }}</span>
+              </div>
+              <div style="font-weight:650; font-size:0.93rem;">{{ inv.scope.client_name }}</div>
+              <div class="xs muted" style="margin-bottom:0.55rem;">{{ inv.scope.title }}</div>
+              <div class="sub-item-top" style="margin-bottom:0.7rem;">
+                <span class="amount" style="font-size:1.05rem;">{{ inv.amount | money(inv.scope.currency) }}</span>
+                <span class="xs muted">Due {{ inv.due_date.strftime("%d %b %Y") }}</span>
+              </div>
+              <div class="btn-row">
+                <a class="btn btn-secondary btn-sm" href="/i/{{ inv.public_token }}" target="_blank" rel="noopener">View invoice</a>
+                <form class="inline-form" method="post" action="/invoices/{{ inv.id }}/mark-paid">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="next_url" value="/dashboard">
+                  <button type="submit" class="btn btn-accent btn-sm">Mark as paid</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state" style="padding:1.75rem 0.75rem;">
+          <div class="empty-icon" style="background:var(--green-bg); color:var(--green);">
+            <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div><br>
+          <strong>All caught up</strong>
+          <p>No unpaid invoices right now.</p>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

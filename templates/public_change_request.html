@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Change Request #{{ cr.id }} — {{ scope.title }}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="public-bg">
+  <div class="public-shell">
+    {% if cr.status == "approved" %}
+      <div class="lock-banner anim-in">
+        <div class="lock-banner-main">
+          <span class="lock-icon-circle">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <div>
+            <strong style="color:var(--green-ink); font-size:0.98rem;">Approved on {{ cr.approved_at | dt }}</strong>
+            <div class="small muted" style="margin-top:0.15rem;">
+              Approved by <strong>{{ cr.approved_by_name }}</strong>. This extra work has been added to the locked agreement.
+            </div>
+          </div>
+        </div>
+        <span class="badge badge-approved">Approved</span>
+      </div>
+    {% elif cr.status == "rejected" %}
+      <div class="alert alert-warning anim-in">
+        <div class="alert-body">
+          <span><strong>Declined on {{ cr.approved_at | dt }}</strong> — This change request was not approved and will not be billed.</span>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if error %}
+      <div class="alert alert-error anim-in">
+        <div class="alert-body"><span>{{ error }}</span></div>
+        <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss">×</button>
+      </div>
+    {% endif %}
+
+    <article class="doc-card anim-in anim-d1">
+      <div class="doc-header">
+        <div>
+          <div class="doc-kicker">Change Request #{{ cr.id }}</div>
+          <h1 class="doc-title">{{ scope.title }}</h1>
+          <p class="small muted" style="margin:0.4rem 0 0;">
+            Extra work proposed by <strong style="color:var(--text);">{{ owner.business_name or owner.name }}</strong>
+            for <strong style="color:var(--text);">{{ scope.client_name }}</strong>
+          </p>
+        </div>
+        <div style="text-align:right;">
+          <div class="doc-price" style="color:var(--accent-strong);">+ {{ cr.price | money(scope.currency) }}</div>
+          <div class="xs muted" style="margin-top:0.2rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">+{{ cr.extra_days }} extra day{% if cr.extra_days != 1 %}s{% endif %}</div>
+        </div>
+      </div>
+
+      <div class="doc-section" style="margin-top:0;">
+        <h2>Requested Extra Work</h2>
+        <p style="margin:0; padding:1rem; background:var(--surface-tinted); border:1px solid var(--border); border-radius:var(--radius-sm); white-space:pre-line; color:var(--text-secondary);">{{ cr.description }}</p>
+      </div>
+
+      <div class="meta-grid four">
+        <div>
+          <div class="meta-item-label">Original Scope</div>
+          <div class="meta-item-value amount">{{ scope.price | money(scope.currency) }}</div>
+        </div>
+        <div>
+          <div class="meta-item-label">Extra Cost</div>
+          <div class="meta-item-value amount" style="color:var(--accent-strong);">+ {{ cr.price | money(scope.currency) }}</div>
+        </div>
+        <div>
+          <div class="meta-item-label">New Total</div>
+          <div class="meta-item-value amount">{{ (scope.price + cr.price) | money(scope.currency) }}</div>
+        </div>
+        <div>
+          <div class="meta-item-label">Timeline Impact</div>
+          <div class="meta-item-value">+{{ cr.extra_days }} day{% if cr.extra_days != 1 %}s{% endif %}</div>
+        </div>
+      </div>
+
+      {% if cr.status == "pending" %}
+        <div class="approval-box">
+          <h2 style="margin:0 0 0.35rem; font-size:1.15rem;">Approve or Decline This Extra</h2>
+          <p class="small muted" style="margin:0 0 1.15rem;">
+            Your original locked scope stays unchanged. Enter your full name to approve this extra item.
+          </p>
+          <form method="post" action="/c/{{ cr.public_token }}/decide" class="stack-list">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-group">
+              <label for="approver_name">Your full name</label>
+              <input id="approver_name" type="text" name="approver_name" maxlength="160" placeholder="{{ scope.client_name }}" data-sig-input="sig-preview-cr">
+            </div>
+            <div id="sig-preview-cr" class="sig-preview" aria-live="polite"></div>
+            <div class="btn-row" style="margin-top:0.25rem;">
+              <button type="submit" name="action" value="approve" class="btn btn-accent btn-lg">Approve change request</button>
+              <button type="submit" name="action" value="decline" class="btn btn-danger-outline btn-lg" formnovalidate>Decline</button>
+            </div>
+          </form>
+        </div>
+      {% else %}
+        <div class="approval-box">
+          <p class="small muted" style="margin:0;">
+            Status: <strong style="color:var(--text);">{{ cr.status | capitalize }}</strong>
+            {% if cr.approved_at %} on {{ cr.approved_at | dt }}{% endif %}
+            {% if cr.approved_by_name %} by {{ cr.approved_by_name }}{% endif %}.
+          </p>
+        </div>
+      {% endif %}
+    </article>
+
+    <footer class="doc-footer">
+      <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <span>Made with <strong>ScopeLock</strong> · Agree it. Lock it. Get paid.</span>
+    </footer>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

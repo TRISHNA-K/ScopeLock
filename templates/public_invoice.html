@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice {{ invoice.number }} — {{ business_name }}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="public-bg">
+  <div class="public-shell">
+    <div class="btn-row no-print" style="justify-content:space-between; margin-bottom:1rem;">
+      <span class="small muted">Invoice reference <strong class="mono" style="color:var(--text);">{{ invoice.number }}</strong></span>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">
+        <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print / Save PDF
+      </button>
+    </div>
+
+    <article class="doc-card anim-in">
+      <div class="doc-header">
+        <div>
+          <div class="doc-kicker">Invoice · {{ invoice.label }}</div>
+          <h1 class="doc-title mono" style="font-size:1.55rem;">{{ invoice.number }}</h1>
+          <p class="small muted" style="margin:0.35rem 0 0;">From <strong style="color:var(--text);">{{ business_name }}</strong></p>
+        </div>
+        <div style="text-align:right;">
+          {% if invoice.status == "paid" %}
+            <span class="badge badge-paid" style="margin-bottom:0.45rem;">PAID</span>
+          {% else %}
+            <span class="badge badge-unpaid" style="margin-bottom:0.45rem;">UNPAID</span>
+          {% endif %}
+          <div class="doc-price">{{ invoice.amount | money(scope.currency) }}</div>
+          <div class="xs muted" style="margin-top:0.2rem; font-weight:600;">Due {{ invoice.due_date.strftime("%d %b %Y") }}</div>
+        </div>
+      </div>
+
+      <div class="meta-grid" style="margin-top:0;">
+        <div>
+          <div class="meta-item-label">Billed To</div>
+          <div class="meta-item-value">{{ scope.client_name }}</div>
+          {% if scope.client_email %}
+            <div class="xs muted" style="margin-top:0.15rem;">{{ scope.client_email }}</div>
+          {% endif %}
+        </div>
+        <div>
+          <div class="meta-item-label">Project</div>
+          <div class="meta-item-value">{{ scope.title }}</div>
+        </div>
+        <div>
+          <div class="meta-item-label">{% if invoice.status == "paid" %}Paid On{% else %}Issued On{% endif %}</div>
+          <div class="meta-item-value">
+            {% if invoice.status == "paid" %}
+              {{ invoice.paid_at.strftime("%d %b %Y") if invoice.paid_at else "" }}
+            {% else %}
+              {{ invoice.created_at.strftime("%d %b %Y") }}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="doc-section">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th style="text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>{{ invoice.label }} Payment</strong> — {{ scope.title }}
+                  {% if invoice.label == "Extra" %}
+                    <div class="xs muted" style="margin-top:0.15rem;">Approved change request billing</div>
+                  {% endif %}
+                </td>
+                <td class="amount" style="text-align:right;">{{ invoice.amount | money(scope.currency) }}</td>
+              </tr>
+              <tr style="background:var(--surface-tinted);">
+                <td><strong style="font-size:0.98rem;">Total Due</strong></td>
+                <td class="amount" style="text-align:right; font-size:1.2rem; color:var(--text);">{{ invoice.amount | money(scope.currency) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% if invoice.status == "unpaid" %}
+        {% if upi_link %}
+          <div class="upi-panel">
+            {% if qr_data_uri %}
+              <div class="qr-frame">
+                <img class="qr-img" src="{{ qr_data_uri }}" alt="UPI Payment QR Code for {{ invoice.number }}">
+              </div>
+            {% endif %}
+            <div style="flex:1; min-width:220px;">
+              <div class="meta-item-label" style="color:var(--accent-strong);">Scan or Pay via UPI</div>
+              <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; margin:0.25rem 0 0.45rem;">
+                <span id="invoice-upi-id" class="mono" style="font-size:1.05rem; font-weight:700;">{{ owner.upi_id }}</span>
+                <button type="button" class="btn btn-secondary btn-sm no-print" data-copy-target="invoice-upi-id" data-copy-toast="UPI ID copied">Copy</button>
+              </div>
+              <p class="small muted" style="margin:0 0 0.9rem;">
+                Open GPay, PhonePe, Paytm, or any UPI app and scan the QR code, or tap below on mobile.
+              </p>
+              <a class="btn btn-accent no-print" href="{{ upi_link }}">Pay {{ invoice.amount | money(scope.currency) }} via UPI →</a>
+            </div>
+          </div>
+        {% else %}
+          <div class="alert alert-info" style="margin-top:1.35rem; margin-bottom:0;">
+            <div class="alert-body">
+              <span>UPI details haven't been added by {{ business_name }} yet. Please coordinate payment directly.</span>
+            </div>
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="alert alert-success" style="margin-top:1.35rem; margin-bottom:0;">
+          <div class="alert-body">
+            <span><strong>Payment received.</strong> Thank you! This invoice was marked paid on {{ invoice.paid_at | dt }}.</span>
+          </div>
+        </div>
+      {% endif %}
+    </article>
+
+    <footer class="doc-footer">
+      <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <span>Made with <strong>ScopeLock</strong> · Agree it. Lock it. Get paid.</span>
+    </footer>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

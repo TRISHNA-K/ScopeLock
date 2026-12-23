@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Sign up — ScopeLock{% endblock %}
+{% block content %}
+<div class="auth-split">
+  <section class="auth-showcase">
+    <div class="auth-showcase-inner anim-in">
+      <span class="brand-mark" style="margin-bottom:1.5rem; width:44px; height:44px; border-radius:12px;">
+        <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </span>
+      <h2>Your personal MCP scope vault in seconds.</h2>
+      <p>Every account gets a private secret MCP endpoint ready to paste into Claude Settings → Connectors.</p>
+      <ul class="auth-perks">
+        <li>
+          <span class="perk-check">✓</span>
+          <span>Strict per-user data isolation via unguessable token URLs</span>
+        </li>
+        <li>
+          <span class="perk-check">✓</span>
+          <span>Client-facing approval &amp; change request pages — zero client login required</span>
+        </li>
+        <li>
+          <span class="perk-check">✓</span>
+          <span>Print-ready PDF invoices with scannable UPI QR payments</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="auth-form-pane">
+    <div class="auth-card anim-in anim-d1">
+      <h1 class="page-title" style="font-size:1.5rem;">Create your account</h1>
+      <p class="page-meta" style="margin-bottom:1.4rem;">Agree it. Lock it. Get paid.</p>
+
+      {% if error %}
+        <div class="alert alert-error">
+          <div class="alert-body"><span>{{ error }}</span></div>
+          <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss">×</button>
+        </div>
+      {% endif %}
+
+      <form method="post" action="/signup" class="stack-list">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group">
+          <label for="name">Your name</label>
+          <input id="name" type="text" name="name" value="{{ form.get('name', '') }}" required placeholder="Aarav Mehta">
+        </div>
+        <div class="form-group">
+          <label for="business_name">Business / Studio name <span class="muted xs">(optional)</span></label>
+          <input id="business_name" type="text" name="business_name" value="{{ form.get('business_name', '') }}" placeholder="Mehta Digital Studio">
+        </div>
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <input id="email" type="email" name="email" value="{{ form.get('email', '') }}" required autocomplete="email" placeholder="you@studio.com">
+        </div>
+        <div class="form-group">
+          <label for="password">Password <span class="muted xs">(min 8 characters)</span></label>
+          <input id="password" type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="Choose a strong password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:0.25rem;">Create account</button>
+      </form>
+
+      <p class="small muted" style="text-align:center; margin:1.3rem 0 0;">
+        Already have an account? <a href="/login" style="font-weight:600;">Log in</a>
+      </p>
+    </div>
+  </section>
+</div>
+{% endblock %}

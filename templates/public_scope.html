@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ scope.title }} — Scope Agreement</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="public-bg">
+  <div class="public-shell">
+    {% if scope.status == "approved" %}
+      <div class="lock-banner anim-in">
+        <div class="lock-banner-main">
+          <span class="lock-icon-circle">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </span>
+          <div>
+            <strong style="color:var(--green-ink); font-size:0.98rem;">Locked on {{ scope.approved_at | dt }}</strong>
+            <div class="small muted" style="margin-top:0.15rem;">
+              Approved by <strong>{{ scope.approved_by_name }}</strong>. This agreement is final and cannot be edited.
+            </div>
+          </div>
+        </div>
+        <span class="badge badge-approved">Approved</span>
+      </div>
+    {% elif just_approved %}
+      <div class="alert alert-success">
+        <div class="alert-body"><span>Thank you! This scope has been approved and locked.</span></div>
+      </div>
+    {% endif %}
+
+    {% if scope.status == "draft" %}
+      <div class="alert alert-warning anim-in">
+        <div class="alert-body">
+          <span>This scope is currently in <strong>draft</strong> and awaiting final review by the freelancer before approval is enabled.</span>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if error %}
+      <div class="alert alert-error anim-in">
+        <div class="alert-body"><span>{{ error }}</span></div>
+        <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss">×</button>
+      </div>
+    {% endif %}
+
+    <article class="doc-card anim-in anim-d1">
+      <div class="doc-header">
+        <div>
+          <div class="doc-kicker">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Project Scope Agreement
+          </div>
+          <h1 class="doc-title">{{ scope.title }}</h1>
+          <p class="small muted" style="margin:0.4rem 0 0;">
+            Prepared by <strong style="color:var(--text);">{{ owner.business_name or owner.name }}</strong>
+            for <strong style="color:var(--text);">{{ scope.client_name }}</strong>{% if scope.client_email %} ({{ scope.client_email }}){% endif %}
+          </p>
+        </div>
+        <div style="text-align:right;">
+          <div class="doc-price">{{ scope.price | money(scope.currency) }}</div>
+          <div class="xs muted" style="margin-top:0.2rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">{{ scope.currency }} fixed scope</div>
+        </div>
+      </div>
+
+      {% if scope.summary %}
+        <div class="doc-section" style="margin-top:0;">
+          <h2>Project Summary</h2>
+          <p style="margin:0; white-space:pre-line; color:var(--text-secondary);">{{ scope.summary }}</p>
+        </div>
+      {% endif %}
+
+      <div class="doc-section">
+        <h2>Deliverables Included</h2>
+        {% if scope.deliverables %}
+          <ul class="check-list">
+            {% for item in scope.deliverables %}
+              <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small muted" style="margin:0;">None specified.</p>
+        {% endif %}
+      </div>
+
+      <div class="doc-section">
+        <h2>Not Included (Exclusions)</h2>
+        {% if scope.exclusions %}
+          <ul class="cross-list">
+            {% for item in scope.exclusions %}
+              <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small muted" style="margin:0;">None specified.</p>
+        {% endif %}
+      </div>
+
+      <div class="meta-grid">
+        <div>
+          <div class="meta-item-label">Payment Terms</div>
+          <div class="meta-item-value">{{ scope.payment_terms or "As agreed" }}</div>
+        </div>
+        <div>
+          <div class="meta-item-label">Timeline</div>
+          <div class="meta-item-value">{{ scope.timeline or "To be confirmed" }}</div>
+        </div>
+        <div>
+          <div class="meta-item-label">Revision Rounds</div>
+          <div class="meta-item-value">{{ scope.revision_rounds }} round{% if scope.revision_rounds != 1 %}s{% endif %}</div>
+        </div>
+      </div>
+
+      {% if scope.status == "sent" %}
+        <div class="approval-box">
+          <h2 style="margin:0 0 0.35rem; font-size:1.15rem; letter-spacing:-0.015em;">Approve &amp; Lock This Scope</h2>
+          <p class="small muted" style="margin:0 0 1.15rem;">
+            By approving, you confirm these deliverables, exclusions, price, and terms. Your typed name, timestamp, and IP address will be recorded and the scope will lock.
+          </p>
+          <form method="post" action="/s/{{ scope.public_token }}/approve" class="stack-list">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-group">
+              <label for="approver_name">Type your full name to sign *</label>
+              <input id="approver_name" type="text" name="approver_name" required minlength="2" maxlength="160" placeholder="{{ scope.client_name }}" data-sig-input="sig-preview-scope">
+            </div>
+            <div id="sig-preview-scope" class="sig-preview" aria-live="polite"></div>
+            <div style="margin-top:0.25rem;">
+              <button type="submit" class="btn btn-accent btn-lg">
+                <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                Approve this scope
+              </button>
+            </div>
+          </form>
+        </div>
+      {% elif scope.status == "approved" %}
+        <div class="approval-box">
+          <div class="sig-preview" style="border-bottom-color:var(--green-border); background:#f0fdf9;">{{ scope.approved_by_name }}</div>
+          <p class="xs muted" style="margin:0.65rem 0 0;">
+            🔒 Locked on <strong>{{ scope.approved_at | dt }}</strong> by <strong>{{ scope.approved_by_name }}</strong>.
+            Any additional work requested after this agreement is handled as a separate change request.
+          </p>
+        </div>
+      {% endif %}
+    </article>
+
+    <footer class="doc-footer">
+      <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <span>Made with <strong>ScopeLock</strong> · Agree it. Lock it. Get paid.</span>
+    </footer>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}ScopeLock — Agree it. Lock it. Get paid.{% endblock %}
+{% block body_class %}landing-bg{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="anim-in">
+    <span class="hero-pill">
+      <span class="badge-dot" style="background:#0d9488;"></span>
+      Zero AI inside · Powered by your own Claude plan
+    </span>
+    <h1>
+      Agree it.<br>
+      <span class="hero-grad">Lock it.</span><br>
+      Get paid.
+    </h1>
+    <p class="hero-copy">
+      Paste a messy client chat into Claude and say <em>“Create a scope for this.”</em>
+      ScopeLock stores the draft, generates a one-click approval link, locks the deal,
+      tracks paid change requests, and issues UPI-ready invoices.
+    </p>
+    <div class="btn-row">
+      <a class="btn btn-primary btn-lg" href="/signup">Start free in 30 seconds</a>
+      <a class="btn btn-secondary btn-lg" href="/login">Try live demo →</a>
+    </div>
+    <div class="hero-trust">
+      <span>
+        <svg class="ico ico-sm" style="color:var(--green);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Remote MCP Server
+      </span>
+      <span>
+        <svg class="ico ico-sm" style="color:var(--green);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Works on Claude Free plan
+      </span>
+      <span>
+        <svg class="ico ico-sm" style="color:var(--green);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        UPI QR Invoices
+      </span>
+    </div>
+  </div>
+
+  <div class="anim-in anim-d2">
+    <div class="mockup-card">
+      <div class="mockup-chrome">
+        <div class="window-dots"><i></i><i></i><i></i></div>
+        <span class="mockup-url">scopelock.app/s/k9x2…m4p</span>
+        <span style="width:32px;"></span>
+      </div>
+      <div class="mockup-body">
+        <div class="mockup-row">
+          <div>
+            <div class="doc-kicker">Project Agreement</div>
+            <div style="font-size:1.12rem; font-weight:750; margin-top:0.15rem;">Karma Yoga Booking App</div>
+          </div>
+          <span id="mock-status-badge" class="badge badge-sent">
+            <span class="badge-dot pulse"></span>Sent
+          </span>
+        </div>
+
+        <div class="mockup-row" style="margin-top:0.9rem; padding:0.7rem 0.85rem; background:var(--surface-tinted); border:1px solid var(--border); border-radius:10px;">
+          <div>
+            <div class="xs muted" style="font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">Fixed Scope</div>
+            <div style="font-size:1.3rem; font-weight:800; font-variant-numeric:tabular-nums;">₹1,20,000</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="xs muted" style="font-weight:700; text-transform:uppercase; letter-spacing:0.05em;">Timeline</div>
+            <div style="font-size:0.92rem; font-weight:650;">5 weeks · 3 revisions</div>
+          </div>
+        </div>
+
+        <ul class="mockup-list">
+          <li>
+            <span class="list-bullet include">✓</span>
+            <span>Public timetable &amp; instructor filters</span>
+          </li>
+          <li>
+            <span class="list-bullet include">✓</span>
+            <span>Student booking flow with seat limits</span>
+          </li>
+          <li>
+            <span class="list-bullet exclude">✕</span>
+            <span>WhatsApp reminders (separate change request)</span>
+          </li>
+        </ul>
+
+        <div class="mockup-footer">
+          <span id="mock-status-note" class="xs muted">Waiting for client approval</span>
+          <button type="button" class="btn btn-accent btn-sm" data-mock-lock-toggle data-locked="0">
+            Simulate approval
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="feature-section">
+  <div class="section-heading anim-in">
+    <h2>Built for freelancers who hate scope creep</h2>
+    <p>Everything stays crisp, auditable, and strictly under your control.</p>
+  </div>
+
+  <div class="feature-grid">
+    <div class="feature-card anim-in anim-d1">
+      <div class="feature-ico">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </div>
+      <h3 class="card-title">Draft straight from Claude</h3>
+      <p class="card-subtitle" style="margin-top:0.4rem;">
+        Your Claude plan reads the messy chat and calls ScopeLock's MCP tools. You review, tweak deliverables, and hit send.
+      </p>
+    </div>
+
+    <div class="feature-card anim-in anim-d2">
+      <div class="feature-ico">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </div>
+      <h3 class="card-title">Immutable once approved</h3>
+      <p class="card-subtitle" style="margin-top:0.4rem;">
+        Client sign-off records name, timestamp, and IP. Core fields lock in both the UI and MCP. Extras become priced change requests.
+      </p>
+    </div>
+
+    <div class="feature-card anim-in anim-d3">
+      <div class="feature-ico">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 21h2M21 14v2"/></svg>
+      </div>
+      <h3 class="card-title">UPI-ready invoices</h3>
+      <p class="card-subtitle" style="margin-top:0.4rem;">
+        One click creates Advance, Final, and Extra invoices without duplicates — complete with QR codes and print-to-PDF layout.
+      </p>
+    </div>
+  </div>
+
+  <div class="tools-strip anim-in anim-d4">
+    <div>
+      <div style="font-weight:750; font-size:1.05rem;">8 Typed Remote MCP Tools</div>
+      <div class="small" style="color:#94a3b8; margin-top:0.2rem;">Streamable HTTP · Stateless · Per-user secret URL</div>
+    </div>
+    <div class="tool-chips">
+      <span class="tool-chip">create_scope</span>
+      <span class="tool-chip">update_scope</span>
+      <span class="tool-chip">send_scope_to_client</span>
+      <span class="tool-chip">add_change_request</span>
+      <span class="tool-chip">list_scopes</span>
+      <span class="tool-chip">get_scope</span>
+      <span class="tool-chip">create_invoices_from_scope</span>
+      <span class="tool-chip">list_invoices</span>
+    </div>
+  </div>
+</section>
+
+<footer class="landing-footer">
+  <strong>ScopeLock</strong> — Agree it. Lock it. Get paid. · No AI libraries, email sending, or payment gateways.
+</footer>
+{% endblock %}

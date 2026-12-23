@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ScopeLock — Agree it. Lock it. Get paid.{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% if user %}
+    <div class="sidebar-backdrop no-print" data-close-nav></div>
+    <div class="app-shell">
+      <div class="mobile-bar no-print">
+        <a class="brand" href="/dashboard" style="color:#fff;">
+          <span class="brand-mark" style="width:28px; height:28px; border-radius:8px;">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </span>
+          <span>ScopeLock</span>
+        </a>
+        <button type="button" class="mobile-menu-btn" data-toggle-nav aria-label="Toggle menu">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+
+      <aside class="sidebar no-print" aria-label="Sidebar">
+        <a class="sidebar-brand" href="/dashboard">
+          <span class="brand-mark">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </span>
+          <div>
+            <div class="brand-title">ScopeLock</div>
+            <div class="brand-tagline">Agree it. Lock it. Get paid.</div>
+          </div>
+        </a>
+
+        <div class="sidebar-section-label">Workspace</div>
+        <nav class="sidebar-nav" aria-label="Primary">
+          <a class="side-link {% if active_nav == 'dashboard' %}active{% endif %}" href="/dashboard">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Dashboard</span>
+          </a>
+          <a class="side-link {% if active_nav == 'connect' %}active{% endif %}" href="/connect">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v4a6 6 0 0 1-12 0V8z"/></svg>
+            <span>Connect to Claude</span>
+          </a>
+          <a class="sidebar-cta" href="/scopes/new">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>New Scope</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="user-chip">
+            <div class="avatar">{{ (user.name or user.email)[:2] }}</div>
+            <div class="user-meta">
+              <div class="user-name">{{ user.name or user.email }}</div>
+              <div class="user-biz">{{ user.business_name or user.email }}</div>
+            </div>
+          </div>
+          <form method="post" action="/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="logout-btn">
+              <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Log out</span>
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <div class="app-main">
+        <main>
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+  {% else %}
+    <header class="topbar no-print">
+      <div class="topbar-inner">
+        <a class="brand" href="/">
+          <span class="brand-mark dark" style="width:30px; height:30px; border-radius:8px;">
+            <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </span>
+          <span>ScopeLock</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a class="nav-link" href="/login">Log in</a>
+          <a class="btn btn-primary btn-sm" href="/signup">Get started</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      {{ self.content() }}
+    </main>
+  {% endif %}
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

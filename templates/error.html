@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — ScopeLock{% endblock %}
+{% block content %}
+<div class="public-shell">
+  <div class="doc-card anim-in" style="text-align:center; padding:3rem 2rem;">
+    <div class="empty-icon" style="margin:0 auto 1rem; width:56px; height:56px; background:var(--red-bg); color:var(--red);">
+      <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    </div>
+    <div class="doc-kicker" style="justify-content:center;">Error {{ status_code }}</div>
+    <h1 class="doc-title" style="margin:0.4rem 0 0.7rem;">{{ title }}</h1>
+    <p class="muted" style="max-width:460px; margin:0 auto 1.65rem;">{{ message }}</p>
+    <a class="btn btn-primary" href="{% if user %}/dashboard{% else %}/{% endif %}">
+      {% if user %}Back to Dashboard{% else %}Go home{% endif %}
+    </a>
+  </div>
+</div>
+{% endblock %}

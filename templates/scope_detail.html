@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+{% block title %}{{ scope.title }} — ScopeLock{% endblock %}
+{% block content %}
+{% set locked = (scope.status == "approved") %}
+<div class="container">
+  <div class="page-header anim-in">
+    <div>
+      <a class="breadcrumb" href="/dashboard">← Back to Dashboard</a>
+      <h1 class="page-title">{{ scope.title }}</h1>
+      <p class="page-meta">
+        Client: <strong style="color:var(--text);">{{ scope.client_name }}</strong>
+        {% if scope.client_email %} · {{ scope.client_email }}{% endif %}
+        · <strong class="amount" style="color:var(--text);">{{ scope.price | money(scope.currency) }}</strong>
+        {% if scope.approved_extras_total > 0 %}
+          <span style="color:var(--accent-strong); font-weight:600;">(+ {{ scope.approved_extras_total | money(scope.currency) }} extras)</span>
+        {% endif %}
+      </p>
+    </div>
+    <div class="btn-row">
+      {% if scope.status == "draft" %}
+        <span class="badge badge-draft"><span class="badge-dot"></span>Draft</span>
+      {% elif scope.status == "sent" %}
+        <span class="badge badge-sent"><span class="badge-dot pulse"></span>Sent to client</span>
+      {% else %}
+        <span class="badge badge-approved">
+          <svg class="ico" style="width:12px; height:12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Approved &amp; Locked
+        </span>
+      {% endif %}
+      {% if scope.has_pending_changes %}
+        <span class="badge badge-changes"><span class="badge-dot pulse"></span>Changes pending</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- 3-step visual status stepper -->
+  <nav class="stepper anim-in anim-d1" aria-label="Scope progress">
+    <div class="step-node {% if scope.status == 'draft' %}current{% else %}done{% endif %}">
+      <span class="step-dot">{% if scope.status == 'draft' %}1{% else %}✓{% endif %}</span>
+      <span>Draft &amp; Edit</span>
+    </div>
+    <div class="step-node {% if scope.status == 'sent' %}current{% elif scope.status == 'approved' %}done{% endif %}">
+      <span class="step-dot">{% if scope.status == 'approved' %}✓{% else %}2{% endif %}</span>
+      <span>Sent to Client</span>
+    </div>
+    <div class="step-node {% if scope.status == 'approved' %}done{% endif %}">
+      <span class="step-dot">{% if scope.status == 'approved' %}✓{% else %}3{% endif %}</span>
+      <span>Approved &amp; Locked</span>
+    </div>
+  </nav>
+
+  {% if notice %}
+    <div class="alert alert-{{ notice[0] }}">
+      <div class="alert-body"><span>{{ notice[1] }}</span></div>
+      <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss">×</button>
+    </div>
+  {% endif %}
+  {% if error %}
+    <div class="alert alert-error">
+      <div class="alert-body"><span>{{ error }}</span></div>
+      <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss">×</button>
+    </div>
+  {% endif %}
+
+  {% if locked %}
+    <div class="lock-banner anim-in anim-d1">
+      <div class="lock-banner-main">
+        <span class="lock-icon-circle">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </span>
+        <div>
+          <strong style="color:var(--green-ink); font-size:0.96rem;">Locked on {{ scope.approved_at | dt }}</strong>
+          <div class="small muted" style="margin-top:0.15rem;">
+            Approved by <strong>{{ scope.approved_by_name }}</strong> (IP: <span class="mono">{{ scope.approved_ip }}</span>).
+            Core fields are immutable — add extra work via a Change Request below.
+          </div>
+        </div>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="/s/{{ scope.public_token }}" target="_blank" rel="noopener">View locked agreement ↗</a>
+    </div>
+  {% endif %}
+
+  <div class="detail-grid">
+    <!-- Left column: Scope editor + Change requests -->
+    <div>
+      <section class="card anim-in anim-d2">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Scope Details</h2>
+            <p class="card-subtitle">
+              {% if locked %}
+                Read-only after client approval.
+              {% elif scope.status == "sent" %}
+                Saving edits reverts this scope to draft and invalidates the old approval link.
+              {% else %}
+                Review deliverables, exclusions, and pricing before sending.
+              {% endif %}
+            </p>
+          </div>
+          {% if not locked %}
+            <form method="post" action="/scopes/{{ scope.id }}/send" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-accent btn-sm">
+                <svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                {% if scope.status == "sent" %}Copy / refresh link{% else %}Send to client{% endif %}
+              </button>
+            </form>
+          {% endif %}
+        </div>
+
+        {% if scope.status in ("sent", "approved") %}
+          <div style="margin-bottom:1.25rem; padding:0.9rem; border-radius:var(--radius-sm); background:var(--surface-tinted); border:1px solid var(--border);">
+            <label for="approval-link" class="xs muted" style="display:block; margin-bottom:0.35rem; text-transform:uppercase; letter-spacing:0.05em;">Client Approval Link</label>
+            <div class="copy-box">
+              <input id="approval-link" type="text" readonly value="{{ approval_url }}">
+              <button type="button" class="btn btn-primary btn-sm" data-copy-target="approval-link" data-copy-toast="Approval link copied">Copy link</button>
+              <a class="btn btn-secondary btn-sm" href="{{ approval_url }}" target="_blank" rel="noopener">Open ↗</a>
+            </div>
+          </div>
+        {% endif %}
+
+        <form method="post" action="/scopes/{{ scope.id }}/edit">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label for="title">Project title</label>
+              <input id="title" type="text" name="title" value="{{ scope.title }}" required {% if locked %}disabled{% endif %}>
+            </div>
+            <div class="form-group">
+              <label for="client_name">Client name</label>
+              <input id="client_name" type="text" name="client_name" value="{{ scope.client_name }}" required {% if locked %}disabled{% endif %}>
+            </div>
+            <div class="form-group">
+              <label for="client_email">Client email</label>
+              <input id="client_email" type="email" name="client_email" value="{{ scope.client_email }}" {% if locked %}disabled{% endif %}>
+            </div>
+            <div class="form-group full">
+              <label for="summary">Summary</label>
+              <textarea id="summary" name="summary" {% if locked %}disabled{% endif %}>{{ scope.summary }}</textarea>
+            </div>
+
+            <div class="form-group full">
+              <label>Deliverables</label>
+              <div id="deliverables-list" class="list-editor">
+                {% for item in scope.deliverables %}
+                  <div class="list-item-row">
+                    <span class="list-bullet include" aria-hidden="true">✓</span>
+                    <input type="text" name="deliverables" value="{{ item }}" {% if locked %}disabled{% endif %}>
+                    {% if not locked %}
+                      <button type="button" class="list-remove-btn" data-remove-list-item="1" aria-label="Remove deliverable">×</button>
+                    {% endif %}
+                  </div>
+                {% else %}
+                  {% if locked %}
+                    <div class="small muted">No deliverables listed.</div>
+                  {% else %}
+                    <div class="list-item-row">
+                      <span class="list-bullet include" aria-hidden="true">✓</span>
+                      <input type="text" name="deliverables" placeholder="Add a deliverable">
+                      <button type="button" class="list-remove-btn" data-remove-list-item="1" aria-label="Remove deliverable">×</button>
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+              {% if not locked %}
+                <div style="margin-top:0.35rem;">
+                  <button type="button" class="btn btn-secondary btn-sm" data-add-list-item="deliverables-list" data-field-name="deliverables" data-placeholder="Add another deliverable" data-bullet-type="include">+ Add deliverable</button>
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="form-group full">
+              <label>Exclusions</label>
+              <div id="exclusions-list" class="list-editor">
+                {% for item in scope.exclusions %}
+                  <div class="list-item-row">
+                    <span class="list-bullet exclude" aria-hidden="true">✕</span>
+                    <input type="text" name="exclusions" value="{{ item }}" {% if locked %}disabled{% endif %}>
+                    {% if not locked %}
+                      <button type="button" class="list-remove-btn" data-remove-list-item="1" aria-label="Remove exclusion">×</button>
+                    {% endif %}
+                  </div>
+                {% else %}
+                  {% if locked %}
+                    <div class="small muted">No exclusions listed.</div>
+                  {% else %}
+                    <div class="list-item-row">
+                      <span class="list-bullet exclude" aria-hidden="true">✕</span>
+                      <input type="text" name="exclusions" placeholder="Add an exclusion">
+                      <button type="button" class="list-remove-btn" data-remove-list-item="1" aria-label="Remove exclusion">×</button>
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+              {% if not locked %}
+                <div style="margin-top:0.35rem;">
+                  <button type="button" class="btn btn-secondary btn-sm" data-add-list-item="exclusions-list" data-field-name="exclusions" data-placeholder="Add another exclusion" data-bullet-type="exclude">+ Add exclusion</button>
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="form-group">
+              <label for="price">Price</label>
+              <input id="price" type="number" name="price" min="0" step="1" value="{{ scope.price }}" required {% if locked %}disabled{% endif %}>
+            </div>
+            <div class="form-group">
+              <label for="currency">Currency</label>
+              <select id="currency" name="currency" {% if locked %}disabled{% endif %}>
+                <option value="INR" {% if scope.currency == 'INR' %}selected{% endif %}>INR (₹)</option>
+                <option value="USD" {% if scope.currency == 'USD' %}selected{% endif %}>USD ($)</option>
+                <option value="EUR" {% if scope.currency == 'EUR' %}selected{% endif %}>EUR (€)</option>
+                <option value="GBP" {% if scope.currency == 'GBP' %}selected{% endif %}>GBP (£)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="timeline">Timeline</label>
+              <input id="timeline" type="text" name="timeline" value="{{ scope.timeline }}" {% if locked %}disabled{% endif %}>
+            </div>
+            <div class="form-group">
+              <label for="revision_rounds">Revision rounds</label>
+              <input id="revision_rounds" type="number" name="revision_rounds" min="0" max="100" value="{{ scope.revision_rounds }}" {% if locked %}disabled{% endif %}>
+            </div>
+            <div class="form-group full">
+              <label for="payment_terms">Payment terms</label>
+              <textarea id="payment_terms" name="payment_terms" {% if locked %}disabled{% endif %}>{{ scope.payment_terms }}</textarea>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:1.35rem; padding-top:1.1rem; border-top:1px solid var(--border);">
+            <button type="submit" class="btn btn-primary" {% if locked %}disabled{% endif %}>
+              {% if locked %}
+                🔒 Scope Locked
+              {% else %}
+                Save changes
+              {% endif %}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Change Requests section -->
+      <section class="card anim-in anim-d3">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Change Requests</h2>
+            <p class="card-subtitle">Extra work approved separately from the locked agreement.</p>
+          </div>
+        </div>
+
+        {% if scope.change_requests %}
+          <div class="stack-list" style="margin-bottom:1.25rem;">
+            {% for cr in scope.change_requests %}
+              <div class="sub-item">
+                <div class="sub-item-top" style="margin-bottom:0.35rem;">
+                  <strong>Change Request #{{ cr.id }}</strong>
+                  {% if cr.status == "approved" %}
+                    <span class="badge badge-approved">Approved</span>
+                  {% elif cr.status == "rejected" %}
+                    <span class="badge badge-rejected">Declined</span>
+                  {% else %}
+                    <span class="badge badge-pending"><span class="badge-dot pulse"></span>Pending approval</span>
+                  {% endif %}
+                </div>
+                <p style="margin:0.3rem 0 0.55rem; font-size:0.92rem; color:var(--text-secondary);">{{ cr.description }}</p>
+                <div class="xs muted" style="margin-bottom:0.65rem;">
+                  <strong class="amount" style="color:var(--text);">{{ cr.price | money(scope.currency) }}</strong>
+                  · +{{ cr.extra_days }} extra day{% if cr.extra_days != 1 %}s{% endif %}
+                  {% if cr.approved_at %}
+                    · Resolved {{ cr.approved_at | dt }}
+                  {% endif %}
+                </div>
+                <div class="copy-box">
+                  <input id="cr-link-{{ cr.id }}" type="text" readonly value="{{ base_url }}/c/{{ cr.public_token }}">
+                  <button type="button" class="btn btn-secondary btn-sm" data-copy-target="cr-link-{{ cr.id }}" data-copy-toast="Change request link copied">Copy link</button>
+                  <a class="btn btn-secondary btn-sm" href="/c/{{ cr.public_token }}" target="_blank" rel="noopener">Open ↗</a>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small muted" style="margin-top:0;">No change requests yet.</p>
+        {% endif %}
+
+        {% if locked %}
+          <form method="post" action="/scopes/{{ scope.id }}/change-requests" style="border-top:1px solid var(--border); padding-top:1.1rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <h3 style="margin:0 0 0.85rem; font-size:0.96rem;">+ Add a Change Request</h3>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label for="cr_desc">Extra work description *</label>
+                <textarea id="cr_desc" name="description" required placeholder="Describe what the client asked to add…"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="cr_price">Extra price ({{ scope.currency }}) *</label>
+                <input id="cr_price" type="number" name="price" min="0" step="1" required placeholder="15000">
+              </div>
+              <div class="form-group">
+                <label for="cr_days">Extra days</label>
+                <input id="cr_days" type="number" name="extra_days" min="0" step="1" value="0">
+              </div>
+            </div>
+            <div style="margin-top:0.95rem;">
+              <button type="submit" class="btn btn-primary btn-sm">Create change request</button>
+            </div>
+          </form>
+        {% else %}
+          <div class="alert alert-info" style="margin-bottom:0; margin-top:0.75rem;">
+            <div class="alert-body">
+              <span>Change requests unlock automatically once the client approves and locks this scope.</span>
+            </div>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- Right column: Invoices + Activity Timeline -->
+    <div>
+      <section class="card anim-in anim-d2">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Invoices</h2>
+            <p class="card-subtitle">Advance, Final, and approved Extras.</p>
+          </div>
+        </div>
+
+        {% if scope.invoices %}
+          <div class="stack-list" style="margin-bottom:1.15rem;">
+            {% for inv in scope.invoices %}
+              <div class="sub-item">
+                <div class="sub-item-top" style="margin-bottom:0.35rem;">
+                  <span class="mono xs" style="font-weight:700; color:var(--text-secondary);">{{ inv.number }}</span>
+                  {% if inv.status == "paid" %}
+                    <span class="badge badge-paid">Paid</span>
+                  {% else %}
+                    <span class="badge badge-unpaid">Unpaid</span>
+                  {% endif %}
+                </div>
+                <div class="sub-item-top" style="margin-bottom:0.65rem;">
+                  <span class="xs muted">{{ inv.label }} · Due {{ inv.due_date.strftime("%d %b %Y") }}</span>
+                  <span class="amount" style="font-size:1.02rem;">{{ inv.amount | money(scope.currency) }}</span>
+                </div>
+                <div class="btn-row">
+                  <a class="btn btn-secondary btn-sm" href="/i/{{ inv.public_token }}" target="_blank" rel="noopener">Open invoice ↗</a>
+                  {% if inv.status == "unpaid" %}
+                    <form class="inline-form" method="post" action="/invoices/{{ inv.id }}/mark-paid">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <input type="hidden" name="next_url" value="/scopes/{{ scope.id }}">
+                      <button type="submit" class="btn btn-accent btn-sm">Mark as paid</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small muted" style="margin-top:0;">No invoices generated yet.</p>
+        {% endif %}
+
+        {% if locked %}
+          <form method="post" action="/scopes/{{ scope.id }}/invoices" style="border-top:1px solid var(--border); padding-top:1rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-group">
+              <label for="advance_percent">Advance percentage (%)</label>
+              <input id="advance_percent" type="number" name="advance_percent" min="1" max="100" value="50">
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm btn-block" style="margin-top:0.75rem;">
+              Generate missing invoices
+            </button>
+            <p class="xs muted" style="margin:0.45rem 0 0; text-align:center;">Idempotent — safe to click anytime without duplicates.</p>
+          </form>
+        {% else %}
+          <div class="alert alert-info" style="margin-bottom:0; margin-top:0.75rem;">
+            <div class="alert-body">
+              <span>Invoices can be generated once the scope is approved and locked.</span>
+            </div>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="card anim-in anim-d3">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Activity Timeline</h2>
+            <p class="card-subtitle">Complete audit trail</p>
+          </div>
+        </div>
+        {% if scope.activities %}
+          <ul class="timeline">
+            {% for act in scope.activities %}
+              <li>
+                <span>{{ act.event }}</span>
+                <span class="timeline-time">{{ act.created_at | dt }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small muted" style="margin:0;">No activity recorded yet.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

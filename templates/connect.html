@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Connect to Claude — ScopeLock{% endblock %}
+{% block content %}
+<div class="container container-narrow">
+  <div class="page-header anim-in">
+    <div>
+      <h1 class="page-title">Connect to Claude</h1>
+      <p class="page-meta">Link your personal MCP URL to draft scopes and generate invoices directly from Claude.</p>
+    </div>
+    <span class="badge badge-approved"><span class="badge-dot pulse"></span>MCP Ready</span>
+  </div>
+
+  {% if notice %}
+    <div class="alert alert-{{ notice[0] }}">
+      <div class="alert-body"><span>{{ notice[1] }}</span></div>
+      <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss">×</button>
+    </div>
+  {% endif %}
+  {% if error %}
+    <div class="alert alert-error">
+      <div class="alert-body"><span>{{ error }}</span></div>
+      <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss">×</button>
+    </div>
+  {% endif %}
+
+  <section class="card anim-in anim-d1">
+    <h2 class="card-title">Your Secret MCP Server URL</h2>
+    <p class="card-subtitle" style="margin-bottom:0.95rem;">
+      Keep this URL private — it authenticates your account without OAuth and only exposes your own data.
+    </p>
+
+    <div class="copy-box dark">
+      <input id="mcp-url" type="text" readonly value="{{ mcp_url }}" aria-label="Your MCP server URL">
+      <button type="button" class="btn btn-accent btn-sm" data-copy-target="mcp-url" data-copy-toast="MCP URL copied to clipboard">Copy URL</button>
+    </div>
+
+    <ol class="steps-list">
+      <li>
+        <span class="step-num">1</span>
+        <div>
+          <strong>Open Claude Connectors</strong><br>
+          <span class="small muted">Go to Claude Settings → <strong>Connectors</strong> → click <strong>Add</strong>.</span>
+        </div>
+      </li>
+      <li>
+        <span class="step-num">2</span>
+        <div>
+          <strong>Choose Custom Web Connector</strong><br>
+          <span class="small muted">Select <strong>Custom</strong> → <strong>Web</strong>. No OAuth Client ID or secret needed.</span>
+        </div>
+      </li>
+      <li>
+        <span class="step-num">3</span>
+        <div>
+          <strong>Paste your URL &amp; continue</strong><br>
+          <span class="small muted">Paste the secret URL above and click <strong>Continue</strong>.</span>
+        </div>
+      </li>
+      <li>
+        <span class="step-num">4</span>
+        <div>
+          <strong>Draft your first scope</strong><br>
+          <span class="small muted">Paste any messy client chat into Claude and say: <em>“Create a scope for this in ScopeLock.”</em></span>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="card anim-in anim-d2">
+    <h2 class="card-title">Business &amp; UPI Profile</h2>
+    <p class="card-subtitle" style="margin-bottom:1.1rem;">
+      Displayed on client agreements and invoices. Add your UPI ID to render scannable QR codes automatically.
+    </p>
+
+    <form method="post" action="/connect/profile">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="name">Display name *</label>
+          <input id="name" type="text" name="name" required value="{{ user.name }}">
+        </div>
+        <div class="form-group">
+          <label for="business_name">Business / Studio name</label>
+          <input id="business_name" type="text" name="business_name" value="{{ user.business_name }}" placeholder="Mehta Digital Studio">
+        </div>
+        <div class="form-group full">
+          <label for="upi_id">UPI ID</label>
+          <input id="upi_id" type="text" name="upi_id" value="{{ user.upi_id }}" placeholder="yourname@okaxis">
+        </div>
+      </div>
+
+      <div class="upi-preview-card">
+        <div>
+          <div class="meta-item-label" style="color:var(--accent-strong);">Live UPI Link Preview</div>
+          <div id="upi-preview-text" class="mono small" style="margin-top:0.2rem; color:var(--text);">
+            {% if user.upi_id %}upi://pay?pa={{ user.upi_id }}&amp;am=10000&amp;cu=INR{% else %}Add a UPI ID to preview payment link{% endif %}
+          </div>
+        </div>
+        <span class="badge badge-approved">QR Auto-Generated</span>
+      </div>
+
+      <div style="margin-top:1.25rem;">
+        <button type="submit" class="btn btn-primary">Save profile</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

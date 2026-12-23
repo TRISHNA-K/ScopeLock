@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}New scope — ScopeLock{% endblock %}
+{% block content %}
+<div class="container container-narrow">
+  <div class="page-header anim-in">
+    <div>
+      <a class="breadcrumb" href="/dashboard">← Back to Dashboard</a>
+      <h1 class="page-title">New Draft Scope</h1>
+      <p class="page-meta">Draft it cleanly here — or paste a client chat into Claude to generate one via MCP.</p>
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="alert alert-error">
+      <div class="alert-body"><span>{{ error }}</span></div>
+      <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss">×</button>
+    </div>
+  {% endif %}
+
+  <form method="post" action="/scopes/new" class="card anim-in anim-d1">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid">
+      <div class="form-group full">
+        <label for="title">Project title *</label>
+        <input id="title" type="text" name="title" required value="{{ form.get('title', '') }}" placeholder="e.g. Portfolio Website Redesign">
+      </div>
+      <div class="form-group">
+        <label for="client_name">Client name *</label>
+        <input id="client_name" type="text" name="client_name" required value="{{ form.get('client_name', '') }}" placeholder="Riya Kapoor">
+      </div>
+      <div class="form-group">
+        <label for="client_email">Client email</label>
+        <input id="client_email" type="email" name="client_email" value="{{ form.get('client_email', '') }}" placeholder="riya@company.com">
+      </div>
+      <div class="form-group full">
+        <label for="summary">Summary</label>
+        <textarea id="summary" name="summary" placeholder="Short overview of what this project covers and the outcome.">{{ form.get('summary', '') }}</textarea>
+      </div>
+
+      <div class="form-group full">
+        <label>Deliverables <span class="xs muted" style="font-weight:400;">(press Enter to add another)</span></label>
+        <div id="deliverables-list" class="list-editor">
+          {% set d_items = form.get('deliverables', []) %}
+          {% if d_items %}
+            {% for item in d_items %}
+              <div class="list-item-row">
+                <span class="list-bullet include" aria-hidden="true">✓</span>
+                <input type="text" name="deliverables" value="{{ item }}" placeholder="Describe a deliverable">
+                <button type="button" class="list-remove-btn" data-remove-list-item="1" aria-label="Remove item">×</button>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="list-item-row">
+              <span class="list-bullet include" aria-hidden="true">✓</span>
+              <input type="text" name="deliverables" placeholder="e.g. Responsive homepage design in Figma">
+              <button type="button" class="list-remove-btn" data-remove-list-item="1" aria-label="Remove item">×</button>
+            </div>
+          {% endif %}
+        </div>
+        <div style="margin-top:0.35rem;">
+          <button type="button" class="btn btn-secondary btn-sm" data-add-list-item="deliverables-list" data-field-name="deliverables" data-placeholder="Add another deliverable" data-bullet-type="include">+ Add deliverable</button>
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label>Exclusions (not included) <span class="xs muted" style="font-weight:400;">(prevents scope creep)</span></label>
+        <div id="exclusions-list" class="list-editor">
+          {% set e_items = form.get('exclusions', []) %}
+          {% if e_items %}
+            {% for item in e_items %}
+              <div class="list-item-row">
+                <span class="list-bullet exclude" aria-hidden="true">✕</span>
+                <input type="text" name="exclusions" value="{{ item }}" placeholder="What is out of scope">
+                <button type="button" class="list-remove-btn" data-remove-list-item="1" aria-label="Remove item">×</button>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="list-item-row">
+              <span class="list-bullet exclude" aria-hidden="true">✕</span>
+              <input type="text" name="exclusions" placeholder="e.g. Copywriting or stock photo licensing">
+              <button type="button" class="list-remove-btn" data-remove-list-item="1" aria-label="Remove item">×</button>
+            </div>
+          {% endif %}
+        </div>
+        <div style="margin-top:0.35rem;">
+          <button type="button" class="btn btn-secondary btn-sm" data-add-list-item="exclusions-list" data-field-name="exclusions" data-placeholder="Add another exclusion" data-bullet-type="exclude">+ Add exclusion</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="price">Price (whole number) *</label>
+        <input id="price" type="number" name="price" min="0" step="1" required value="{{ form.get('price', '') }}" placeholder="45000">
+      </div>
+      <div class="form-group">
+        <label for="currency">Currency</label>
+        <select id="currency" name="currency">
+          {% set cur = form.get('currency', 'INR') %}
+          <option value="INR" {% if cur == 'INR' %}selected{% endif %}>INR (₹)</option>
+          <option value="USD" {% if cur == 'USD' %}selected{% endif %}>USD ($)</option>
+          <option value="EUR" {% if cur == 'EUR' %}selected{% endif %}>EUR (€)</option>
+          <option value="GBP" {% if cur == 'GBP' %}selected{% endif %}>GBP (£)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="timeline">Timeline</label>
+        <input id="timeline" type="text" name="timeline" value="{{ form.get('timeline', '') }}" placeholder="2 weeks from kick-off">
+      </div>
+      <div class="form-group">
+        <label for="revision_rounds">Revision rounds</label>
+        <input id="revision_rounds" type="number" name="revision_rounds" min="0" max="100" value="{{ form.get('revision_rounds', 2) }}">
+      </div>
+      <div class="form-group full">
+        <label for="payment_terms">Payment terms</label>
+        <textarea id="payment_terms" name="payment_terms" placeholder="50% advance on approval, 50% on final delivery.">{{ form.get('payment_terms', '') }}</textarea>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top:1.5rem; padding-top:1.15rem; border-top:1px solid var(--border);">
+      <button type="submit" class="btn btn-primary">Create draft scope</button>
+      <a class="btn btn-ghost" href="/dashboard">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
